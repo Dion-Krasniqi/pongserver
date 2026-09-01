@@ -5,8 +5,8 @@ pub mod components;
 use components::*;
 mod game;
 use crate::game::game::GamePlugin;
-const WIDTH: f32 = 1900.0;
-const HEIGHT: f32 = 800.0;
+const WIDTH: f32 = 1200.0;
+const HEIGHT: f32 = 600.0;
 fn main() {
     App::new().add_plugins(DefaultPlugins)
               .init_state::<AppState>()
@@ -52,6 +52,7 @@ fn read_input(mut commands: Commands,
               mut player_list: ResMut<PlayerList>,
               mut next_state: ResMut<NextState<AppState>>,
 ) {
+    next_state.set(AppState::Game);
     let sock = Arc::clone(&socket.socket);
     let mut buf = [0u8;3];
     match sock.recv_from(&mut buf) {
