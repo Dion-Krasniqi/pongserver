@@ -9,6 +9,7 @@ impl Plugin for GamePlugin {
             .add_systems(Update, (read_input, ball_direction, ball_move).run_if(in_state(AppState::Game)));
     }
 }
+#[derive(States, Default, Debug, Clone, PartialEq, Eq, Hash)]
 #[derive(Component)]
 pub struct Player1 {}
 #[derive(Component)]
@@ -16,7 +17,6 @@ pub struct Player2 {}
 #[derive(Component)]
 pub struct Ball {
     dir: Vec2,
-    last_hit: u8,
 }
 fn setup_game(mut commands: Commands,
               text_query: Query<Entity, With<MenuText>>,
@@ -31,8 +31,7 @@ fn setup_game(mut commands: Commands,
         Mesh2d(meshes.add(Circle::new(20.0))),
         MeshMaterial2d(materials.add(Color::srgb(1.,1.,1.))),
         Ball { dir: Vec2::new(random::<f32>(), random::<f32>())
-                .normalize(), 
-               last_hit: 0,
+                .normalize(),
         },
     ));
     commands.spawn((
@@ -106,15 +105,31 @@ fn ball_move(mut ball_pos: Query<(&mut Transform, &Ball), With<Ball>>,
         transform.translation += Vec3 { x: ball.dir.x, y: ball.dir.y, z: 0.0} * time.delta_secs() * 100.;
     }
 }
-fn ball_direction(mut ball_pos: Query<(&Transform, &mut Ball), With<Ball>>,
+fn ball_direction(mut ball_pos: Query<(&mut Transform, &mut Ball), With<Ball>>,
              player_1: Query<&Transform, (With<Player1>, Without<Player2>)>,
              player_2: Query<&Transform, With<Player2>>,
+             mut player_list: ResMut<PlayerList>,
 ) {
-    if let Ok((transform, mut ball)) = ball_pos.single_mut() {
+    if let Ok((mut transform, mut ball)) = ball_pos.single_mut() {
         println!("{:?}", transform.translation);
         if transform.translation.x - 20. <= -600.0 || transform.translation.x  + 20.>= 600.0 {
-            // Reset Ball
-            ball.dir.x *= -1.;
+            if ball.dir.x < 0.0 {
+                player_list.player1.1 += 1;
+                if player_list.player1.1 == 5 {
+                    println!("Player 1 wins");
+                    player_list.player1.1 = 0;
+                    player_list.player2.1 = 0;
+                }
+            } else {
+                player_list.player2.1 += 1;
+                if player_list.player2.1 == 5 {
+                    println!("Player 2 wins");
+                    player_list.player2.1 = 0;
+                    player_list.player2.1 = 0;
+                }
+            }
+            *transform = Transform::from_xyz(0.,0.,0.);
+            ball.dir = Vec2::new(random::<f32>(), random::<f32>());
         }
         // pl1 -310, -290; pl2 290, 310
         if transform.translation.x + 20. < -310.
